@@ -43,6 +43,7 @@ def load[T: BaseModel](name: str, model: type[T]) -> T:
 def _gift_screen() -> None:
     import streamlit as st
 
+    import gateway
     import logic
 
     notice_default = (
@@ -54,6 +55,7 @@ def _gift_screen() -> None:
     ss.setdefault("row", None)
     ss.setdefault("flag", "")
     ss.setdefault("unsupported", {})
+    ss.setdefault("baseline", gateway.usage_totals())
 
     with st.sidebar:
         st.subheader("Big red button")
@@ -65,7 +67,14 @@ def _gift_screen() -> None:
         elif st.button("Pause everything", type="primary"):
             logic.set_paused(True)
             st.rerun()
-        st.caption(logic.usage_summary())
+        now, base = gateway.usage_totals(), ss.baseline
+        st.caption(
+            f"This demo: {now['calls'] - base['calls']} Claude calls, "
+            f"{now['input_tokens'] - base['input_tokens']:,} tokens in, "
+            f"{now['output_tokens'] - base['output_tokens']:,} out, "
+            f"${now['cost_usd'] - base['cost_usd']:.4f}"
+        )
+        st.caption(f"All calls on this laptop, rehearsals included: {logic.usage_summary()}")
 
     st.title("QWELL gift log")
     if logic.demo_mode():
@@ -74,8 +83,16 @@ def _gift_screen() -> None:
     st.subheader("1. Paste a gift notice")
     notice = st.text_area("Gift notice", notice_default, height=80)
     if st.button("Read notice"):
-        ss.row = logic.parse_gift(notice)  # on this laptop, no Claude call
-        ss.flag = ""
+        row = logic.parse_gift(notice)  # on this laptop, no Claude call
+        if logic.record_gift(row, ss.ledger).duplicate:
+            ss.row = None  # held: never reaches Approve, so no second row or thank-you
+            ss.flag = (
+                f"Duplicate held for review: {row.reference or 'this gift'} is already in "
+                "the export. Nothing was added and no new thank-you was drafted."
+            )
+        else:
+            ss.row = row
+            ss.flag = ""
 
     row = ss.row
     if row:
