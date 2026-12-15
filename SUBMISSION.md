@@ -69,13 +69,13 @@ The big idea is tested with the same cases run three ways: brittle rules, no gui
 
 The event's API credits run out. State what this costs QWELL each month at an example volume. The QWELL team's Planning Doc asks teams to aim for a $0 recurring software pilot and to show what still runs when AI credits run out. Planning estimates are fine if you label them as estimates.
 
-- Example monthly volume (for example 40 signups, 60 gifts, 4 dashboard refreshes):
-- Model or models used, and why:
-- Tokens per run, input and output, measured from your demo:
-- AI cost per month:
-- Hosting and software per month:
-- Volunteer minutes per month to run and review it:
-- What still works if the AI budget is zero:
+- Example monthly volume (for example 40 signups, 60 gifts, 4 dashboard refreshes): 60 gift notices a month (an estimate). Each new gift makes one Claude call, for the thank-you draft. Duplicates make none.
+- Model or models used, and why: Claude Haiku 5.5 ($0.10 in / $0.50 out per million tokens). A 3 to 4 sentence thank-you doesn't need a bigger model.
+- Tokens per run, input and output, measured from your demo: 268 in and about 122 out per thank-you (three live demo runs, logs/api_usage.csv), about $0.00009 each. Reading the notice and checking for duplicates use no tokens.
+- AI cost per month: about $0.005 at 60 gifts (60 × $0.00009). Even 1,000 gifts a month is under $0.10.
+- Hosting and software per month: $0. It runs on a volunteer's laptop with free, open-source tools (Python, Streamlit).
+- Volunteer minutes per month to run and review it: about 1 to 2 minutes a gift to check the row and edit the thank-you, so 1 to 2 hours for 60 gifts (an estimate).
+- What still works if the AI budget is zero: everything except the draft. Reading the notice into a row, the duplicate hold and the CSV export are plain code with no Claude call. The thank-you box stays editable, so a volunteer writes it by hand. The pause button turns all Claude calls off.
 
 An example of the arithmetic, using the list prices in [`starter/README.md`](starter/README.md): 120 runs a month at about 6,000 input and 1,000 output tokens each comes to about $0.13 a month on Claude Haiku 5.5, $2.64 on Claude Sonnet 5.5 and $5.28 on Claude Opus 5.5. Use your own measured token counts.
 
