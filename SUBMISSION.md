@@ -102,6 +102,13 @@ Baseline staff time is unverified, so measure it in the pilot.
 
 ## 9. Data and privacy
 
+**What runs live tonight is the gift flow (`demo.py`).** The gift notice is parsed on
+the laptop by a pattern, with no Claude call. The only thing sent to Claude is the
+gift's stated purpose, with the donor's name swapped for P1, to draft a thank-you that
+a person edits and approves. Numbers in the draft that aren't in the notice are flagged.
+A duplicate notice is held for review, never thanked twice. The volunteer flow below is
+built in `logic.py` and the casebook, but it isn't on screen yet; it's our next step.
+
 - Pack files and mock API endpoints your prototype uses: `data/org-ops/volunteer-journey/`
   and `data/story/` (Alex Reyes), through the local mock API only:
   `GET /org/signups/{id}`, `GET /org/opportunities`, `GET /test-inbox`,
