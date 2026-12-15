@@ -42,6 +42,24 @@ needs the Executive Director, the story switches to them at that point.
 - People approve every outgoing message. The outbox's 409 for a paused or opted-out
   person is the right answer.
 
+## Where a person decides (interview, 7:45 PM)
+Always a person, never the agent:
+- **A possible crisis.** No AI at all. The resources go on screen at once.
+- **A large gift or money talk** (a big gift, a refund).
+- **The press, or a complaint about a partner business.**
+- **Someone asking about their own data** (what we hold, or deleting it).
+- **Pack cases:** SU-0044 (business partnership: the CRO), SU-0047 (Spanish: a fluent
+  person signs off on any AI draft), SU-0024 (asked for no extra donation emails, but
+  `donors.csv` says opted in: a person settles which is true. Until then, honor the
+  stricter one).
+- Alex pausing fundraising appeals is **not** a judgment call. The opt-out is honored
+  automatically per purpose, and the outbox refuses paused purposes.
+
+**Guard against brittle rules.** A rule that's right on paper can be wrong in the
+moment. roadkill's example: "remind me in 3 hours if I haven't followed up" fired while
+everyone was asleep. So follow-ups happen once, at an agreed date and a sensible hour,
+then stop, and a person can override any timing rule.
+
 ## Contract for tonight
 The models stay in logic.py until after 8:00 (they move to schemas.py later). app.py may
 call:
