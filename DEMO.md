@@ -19,7 +19,7 @@ Fresh start: `bash scripts/dev.sh` (fresh mock clock and outbox). Have the gift 
 
 **Say:**
 > "Hi, I'm a volunteer coordinator at QWELL. Nobody here owns volunteer placement full-time, so when someone signs up on our website to help, that generous person can wait days to hear back. And when a gift comes in, the platform sends the receipt, but I still type the gift record and the thank-you by hand.
-> "So how can someone who offers to help get a personal welcome, a suitable first assignment and a reason to return, even when the operations lead is off shift? Here's our answer.
+> So how can someone who offers to help get a personal welcome, a suitable first assignment and a reason to return, even when the operations lead is off shift? Here's our answer.
 > Every person who offers to help should hear back with a first task that fits, and a person at QWELL approves every message. That's what I'll show you tonight."
 
 ## Beat 2: Live flow, with the planted duplicate (0:30–2:00)
