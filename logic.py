@@ -135,7 +135,8 @@ def draft_thank_you(row: GiftRow) -> tuple[str, set[str]]:
     text, mapping = privacy.pseudonymize(text, [row.donor])
     text = privacy.redact(text)
     system = (PROMPTS / "thank_you.txt").read_text()
-    reply = gateway.ask("draft_thank_you", system=system, text=text, max_tokens=300)
+    # Haiku thinks before answering, and thinking counts toward max_tokens.
+    reply = gateway.ask("draft_thank_you", system=system, text=text, max_tokens=1500)
     draft = privacy.restore(reply, mapping)
     return draft, gateway.unsupported_numbers(draft, row.source)
 
@@ -162,6 +163,7 @@ class VolunteerProfile(BaseModel):
     skills: list[str]
     remote_only: bool
     summary: str
+    needs_person: str = ""  # why a person should handle this instead of a task; "" if none
 
 
 class TaskMatch(BaseModel):
@@ -184,12 +186,16 @@ def _api(method: str, path: str, body: dict | None = None):
         return json.loads(resp.read())
 
 
+NO_SKILL = "none needed"  # a task tag, not a skill: never a reason two things match
+SHORT_TASK = 30  # when someone gives no time, offer only a short first task
+
+
 def open_opportunities() -> list[dict]:
     return [o for o in _api("GET", "/org/opportunities") if o["status"] == "open"]
 
 
 def _read_volunteer(task: str, text: str, names: list[str]) -> VolunteerProfile:
-    tags = sorted({t for o in open_opportunities() for t in o["skills"].split(";")})
+    tags = sorted({t for o in open_opportunities() for t in o["skills"].split(";")} - {NO_SKILL})
     text, _ = privacy.pseudonymize(text, names)
     text = privacy.redact(text)
     prompt = f"Skill tags: {', '.join(tags)}\n\nWhat they wrote:\n{text}"
@@ -197,7 +203,7 @@ def _read_volunteer(task: str, text: str, names: list[str]) -> VolunteerProfile:
         (PROMPTS / "read_volunteer.txt").read_text() + "\n" + (PROMPTS / "casebook.md").read_text()
     )
     return gateway.ask(
-        task, system=system, text=prompt, max_tokens=600, output_format=VolunteerProfile
+        task, system=system, text=prompt, max_tokens=2000, output_format=VolunteerProfile
     )
 
 
@@ -223,25 +229,32 @@ def inbox_profile(message_id: str, names: list[str]) -> VolunteerProfile:
 def match_task(profile: VolunteerProfile) -> TaskMatch | None:
     """Pick an open task that fits the person's time and skills, with a stated reason.
 
-    Plain rules, no Claude call: fits within their weekly minutes, shares a skill, and is
-    remote if they need remote work. Prefers the task that uses most of their time.
+    Plain rules, no Claude call: fits within their weekly minutes (a short task if they
+    gave no time), shares a skill, and is remote if they need remote work. Prefers the task
+    that uses most of their time. None when a person should handle them instead.
     """
+    if profile.needs_person:
+        return None
+    limit = profile.minutes_per_week or SHORT_TASK
+    skills = set(profile.skills) - {NO_SKILL}
     fits = [
         o
         for o in open_opportunities()
-        if (profile.minutes_per_week == 0 or o["minutes_needed"] <= profile.minutes_per_week)
-        and set(o["skills"].split(";")) & set(profile.skills)
+        if o["minutes_needed"] <= limit
+        and set(o["skills"].split(";")) & skills
         and (o["remote_ok"] or not profile.remote_only)
     ]
     if not fits:
         return None
     o = max(fits, key=lambda o: (o["minutes_needed"], o["remote_ok"]))
-    shared = ", ".join(sorted(set(o["skills"].split(";")) & set(profile.skills)))
+    shared = ", ".join(sorted(set(o["skills"].split(";")) & skills))
     where = "from home" if o["remote_ok"] else "in person"
-    reason = (
-        f"Takes about {o['minutes_needed']} minutes, within their "
-        f"{profile.minutes_per_week} a week; uses {shared}; done {where}."
+    time = (
+        f"within their {profile.minutes_per_week} a week"
+        if profile.minutes_per_week
+        else "a short first task, since they gave no time"
     )
+    reason = f"Takes about {o['minutes_needed']} minutes, {time}; uses {shared}; done {where}."
     return TaskMatch(
         opp_id=o["opp_id"], title=o["title"], minutes_needed=o["minutes_needed"], reason=reason
     )
