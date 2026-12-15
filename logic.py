@@ -193,9 +193,11 @@ def _read_volunteer(task: str, text: str, names: list[str]) -> VolunteerProfile:
     text, _ = privacy.pseudonymize(text, names)
     text = privacy.redact(text)
     prompt = f"Skill tags: {', '.join(tags)}\n\nWhat they wrote:\n{text}"
-    system = (PROMPTS / "read_volunteer.txt").read_text()
+    system = (
+        (PROMPTS / "read_volunteer.txt").read_text() + "\n" + (PROMPTS / "casebook.md").read_text()
+    )
     return gateway.ask(
-        task, system=system, text=prompt, max_tokens=300, output_format=VolunteerProfile
+        task, system=system, text=prompt, max_tokens=600, output_format=VolunteerProfile
     )
 
 
