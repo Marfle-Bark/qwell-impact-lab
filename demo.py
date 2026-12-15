@@ -74,7 +74,6 @@ def _gift_screen() -> None:
             f"{now['output_tokens'] - base['output_tokens']:,} out, "
             f"${now['cost_usd'] - base['cost_usd']:.4f}"
         )
-        st.caption(f"All calls on this laptop, rehearsals included: {logic.usage_summary()}")
 
     st.title("QWELL gift log")
     if logic.demo_mode():
