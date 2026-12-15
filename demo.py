@@ -54,6 +54,7 @@ def _gift_screen() -> None:
     ss.setdefault("ledger", [])
     ss.setdefault("row", None)
     ss.setdefault("flag", "")
+    ss.setdefault("held", [])
     ss.setdefault("unsupported", {})
     ss.setdefault("baseline", gateway.usage_totals())
 
@@ -85,6 +86,7 @@ def _gift_screen() -> None:
         row = logic.parse_gift(notice)  # on this laptop, no Claude call
         if logic.record_gift(row, ss.ledger).duplicate:
             ss.row = None  # held: never reaches Approve, so no second row or thank-you
+            ss.held = [*ss.held, row]
             ss.flag = (
                 f"Duplicate held for review: {row.reference or 'this gift'} is already in "
                 "the export. Nothing was added and no new thank-you was drafted."
@@ -110,6 +112,7 @@ def _gift_screen() -> None:
         if st.button("Approve row", type="primary"):
             check = logic.record_gift(row, ss.ledger)
             if check.duplicate:
+                ss.held = [*ss.held, row]
                 ss.flag = (
                     f"Duplicate flagged for review: {row.reference or 'this gift'} is already "
                     "in the export. Nothing was added and no new thank-you was drafted."
@@ -126,12 +129,20 @@ def _gift_screen() -> None:
             ss.row = None
             st.rerun()
     if ss.flag:
-        st.warning(ss.flag)
+        st.warning(ss.flag, icon="⚠️")
 
     if ss.ledger:
         st.subheader("3. Export")
         total = sum(r.amount for r in ss.ledger)
-        st.metric("Gifts in export", f"{len(ss.ledger)}", f"${total:,.2f} total", delta_color="off")
+        a, b = st.columns(2)
+        a.metric("Gifts in export", f"{len(ss.ledger)}", f"${total:,.2f} total", delta_color="off")
+        b.metric("Held for review (duplicates)", len(ss.held))
+        for h in ss.held:
+            st.error(
+                f"Held for review, not exported: {h.date} · {h.donor} · ${h.amount:,.2f} · "
+                f"{h.reference}. Same gift as one already in the export.",
+                icon="⚠️",
+            )
         for i, r in enumerate(ss.ledger):
             st.markdown(
                 f"**{r.date} · {r.donor} · ${r.amount:,.2f} · {r.purpose} · {r.reference}**"
