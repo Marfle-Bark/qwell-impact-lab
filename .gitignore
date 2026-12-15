@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+node_modules/
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+
+# ---- Team additions (the pack's lines above stay as they are)
+# The pack ignores .env.*, which would hide our template. Keep the template, never .env.
+!.env.example
+.streamlit/secrets.toml
+.pytest_cache/
+.ruff_cache/
+# Each laptop's own API usage log and mock API output. Summarize with scripts/cost_report.py.
+logs/
+# The big red button. It's per laptop: on the demo laptop, it stops the demo laptop.
+PAUSED

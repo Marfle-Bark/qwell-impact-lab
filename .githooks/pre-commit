@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Blocks a commit made on a laptop when formatting or lint would fail in the Python
+# files being committed. Unstaged work in progress doesn't block it, and the pack's
+# own files are skipped (see force-exclude in pyproject.toml).
+# Commits pushed from chat sessions skip this; the GitHub check catches those.
+files=()
+while IFS= read -r f; do files+=("$f"); done \
+  < <(git diff --cached --name-only --diff-filter=ACMR -- '*.py')
+[ ${#files[@]} -eq 0 ] && exit 0
+if ! uv run ruff format --check "${files[@]}" >/dev/null 2>&1 \
+   || ! uv run ruff check "${files[@]}" >/dev/null 2>&1; then
+  echo "Commit stopped: formatting or lint issues."
+  echo "Fix with: uv run ruff format . && uv run ruff check --fix ."
+  echo "Then git add the changes and commit again."
+  exit 1
+fi

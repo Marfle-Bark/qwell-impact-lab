@@ -1,0 +1,14 @@
+{
+  "forceLoginMethod": "claudeai",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(**/answer-keys/**)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr review --approve:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push origin main:*)"
+    ]
+  }
+}

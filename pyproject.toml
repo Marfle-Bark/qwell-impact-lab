@@ -1,0 +1,34 @@
+[project]
+name = "qwell-impact-lab"
+version = "0.1.0"
+description = "QWELL x Claude Code Impact Lab prototype"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2",
+    "streamlit",
+    "pydantic",
+    "python-dotenv",
+    "pandas",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+# Only our tests. The pack's tools/test_scorers.py reads answer keys, so pytest never collects it.
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# The event pack's own code and data keep the pack's style, and we never edit them.
+# Ruff checks only our code. force-exclude keeps these skipped even when a file is named
+# directly, as the pre-commit hook does.
+extend-exclude = ["tools", "mock-api", "starter", "data", "tracks", "docs", "brand"]
+force-exclude = true
+
+[tool.ruff.lint]
+# E/F: errors and pyflakes, I: import order, B: likely bugs, UP: modern Python syntax.
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # the formatter handles line length
