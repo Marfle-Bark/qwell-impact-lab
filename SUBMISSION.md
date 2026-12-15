@@ -102,12 +102,42 @@ Baseline staff time is unverified, so measure it in the pilot.
 
 ## 9. Data and privacy
 
-- Pack files and mock API endpoints your prototype uses:
-- Exactly which fields are sent to Claude, and which stay on the machine:
+- Pack files and mock API endpoints your prototype uses: `data/org-ops/volunteer-journey/`
+  and `data/story/` (Alex Reyes), through the local mock API only:
+  `GET /org/signups/{id}`, `GET /org/opportunities`, `GET /test-inbox`,
+  `POST /org/assignments`, `POST /outbox`. No live QWELL system is ever contacted.
+- Exactly which fields are sent to Claude, and which stay on the machine: from a signup,
+  only `skills_free_text`, `availability_free_text` and `interests_free_text`; from an
+  email, only its body. Before sending, names are swapped for P1, P2, ..., and emails,
+  phone numbers, codes and member refs are removed. Everything else stays on the
+  machine, including names, contact details, ids and anything on `privacy.NEVER_SEND`.
+  Task matching is plain code with no Claude call. Every text sent is shown in the app
+  under "What we sent to Claude". Access needs (remote or step-free) are kept as the
+  need, never the reason: no disability or health detail goes in a summary.
 - How contact preferences and opt-outs are honored for each purpose (fundraising appeals and program updates are separate):
-- How research or survey data is kept apart from relationship records:
+  Offers go out only as drafts a named coordinator approves, posted to the mock outbox
+  with purpose `volunteer_asks`. The outbox refuses (409) anyone on
+  `do_not_contact.csv` or paused or opted out for that purpose, and we show that refusal
+  as the right answer. We never work around it. We send no fundraising appeals.
+- How research or survey data is kept apart from relationship records: this prototype
+  doesn't read survey or research data at all. It works only with volunteer records.
 - Confirm that no answer-key file went into a prompt, and that you used the scorer instead:
+  confirmed. Track 1 has no scorer; we checked against the casebook of pack cases instead.
+  Claude Code is blocked from reading `answer-keys/`, and `tests/test_guardrails.py`
+  fails if our code or prompts mention them.
 - What would need review before this touched real data:
+  - **Crisis is never handled by AI.** A message that may come from someone in crisis is
+    never drafted, matched or summarized. It goes straight to a person, shown in red with
+    988, The Trevor Project (1-866-488-7386 or text START to 678-678), Trans Lifeline
+    (877-565-8860) and 911. Detection is a word list plus Claude flagging
+    `needs_person`, so soft wording can still slip through. A person should review this
+    with crisis-line partners before real use.
+  - **Other hand-offs need a person's sign-off:** a partner inquiry goes to the CRO, and
+    a message in another language may get an AI draft, but a fluent person approves it
+    first.
+  - The casebook prompt quotes synthetic signups. With real data, examples must be
+    invented or reduced to the need alone.
+  - Real email delivery, consent records and data retention need QWELL's own review.
 
 ## 10. Repo
 
