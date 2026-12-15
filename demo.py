@@ -54,6 +54,7 @@ def _gift_screen() -> None:
     ss.setdefault("ledger", [])
     ss.setdefault("row", None)
     ss.setdefault("flag", "")
+    ss.setdefault("held", [])
     ss.setdefault("unsupported", {})
     ss.setdefault("baseline", gateway.usage_totals())
 
@@ -82,16 +83,22 @@ def _gift_screen() -> None:
     st.subheader("1. Paste a gift notice")
     notice = st.text_area("Gift notice", notice_default, height=80)
     if st.button("Read notice"):
-        row = logic.parse_gift(notice)  # on this laptop, no Claude call
-        if logic.record_gift(row, ss.ledger).duplicate:
-            ss.row = None  # held: never reaches Approve, so no second row or thank-you
-            ss.flag = (
-                f"Duplicate held for review: {row.reference or 'this gift'} is already in "
-                "the export. Nothing was added and no new thank-you was drafted."
-            )
-        else:
-            ss.row = row
-            ss.flag = ""
+        # One notice per line; a repeat, in this paste or already exported, is held.
+        ss.row, ss.flag, seen = None, "", list(ss.ledger)
+        for line in [x for x in notice.splitlines() if x.strip()]:
+            row = logic.parse_gift(line)  # on this laptop, no Claude call
+            if logic.record_gift(row, seen).duplicate:
+                ss.held = [*ss.held, row]  # never reaches Approve: no second row or thank-you
+                ss.flag = (
+                    f"Duplicate held for review: {row.reference or 'this gift'} appears more "
+                    "than once. Nothing was added and no new thank-you was drafted."
+                )
+            elif ss.row is None:
+                ss.row = row
+                seen.append(row)
+
+    if ss.flag:
+        st.warning(ss.flag, icon="⚠️")
 
     row = ss.row
     if row:
@@ -110,6 +117,7 @@ def _gift_screen() -> None:
         if st.button("Approve row", type="primary"):
             check = logic.record_gift(row, ss.ledger)
             if check.duplicate:
+                ss.held = [*ss.held, row]
                 ss.flag = (
                     f"Duplicate flagged for review: {row.reference or 'this gift'} is already "
                     "in the export. Nothing was added and no new thank-you was drafted."
@@ -122,16 +130,21 @@ def _gift_screen() -> None:
                 except Exception as e:  # Paused, NeedsPerson, or the API failing
                     st.error(f"No thank-you drafted: {e}")
                 ss.ledger = [*check.ledger[:-1], new]
-                ss.flag = ""
             ss.row = None
             st.rerun()
-    if ss.flag:
-        st.warning(ss.flag)
 
     if ss.ledger:
         st.subheader("3. Export")
         total = sum(r.amount for r in ss.ledger)
-        st.metric("Gifts in export", f"{len(ss.ledger)}", f"${total:,.2f} total", delta_color="off")
+        a, b = st.columns(2)
+        a.metric("Gifts in export", f"{len(ss.ledger)}", f"${total:,.2f} total", delta_color="off")
+        b.metric("Held for review (duplicates)", len(ss.held))
+        for h in ss.held:
+            st.error(
+                f"Held for review, not exported: {h.date} · {h.donor} · ${h.amount:,.2f} · "
+                f"{h.reference}. Same gift as one already in the export.",
+                icon="⚠️",
+            )
         for i, r in enumerate(ss.ledger):
             st.markdown(
                 f"**{r.date} · {r.donor} · ${r.amount:,.2f} · {r.purpose} · {r.reference}**"
