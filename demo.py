@@ -83,17 +83,22 @@ def _gift_screen() -> None:
     st.subheader("1. Paste a gift notice")
     notice = st.text_area("Gift notice", notice_default, height=80)
     if st.button("Read notice"):
-        row = logic.parse_gift(notice)  # on this laptop, no Claude call
-        if logic.record_gift(row, ss.ledger).duplicate:
-            ss.row = None  # held: never reaches Approve, so no second row or thank-you
-            ss.held = [*ss.held, row]
-            ss.flag = (
-                f"Duplicate held for review: {row.reference or 'this gift'} is already in "
-                "the export. Nothing was added and no new thank-you was drafted."
-            )
-        else:
-            ss.row = row
-            ss.flag = ""
+        # One notice per line; a repeat, in this paste or already exported, is held.
+        ss.row, ss.flag, seen = None, "", list(ss.ledger)
+        for line in [x for x in notice.splitlines() if x.strip()]:
+            row = logic.parse_gift(line)  # on this laptop, no Claude call
+            if logic.record_gift(row, seen).duplicate:
+                ss.held = [*ss.held, row]  # never reaches Approve: no second row or thank-you
+                ss.flag = (
+                    f"Duplicate held for review: {row.reference or 'this gift'} appears more "
+                    "than once. Nothing was added and no new thank-you was drafted."
+                )
+            elif ss.row is None:
+                ss.row = row
+                seen.append(row)
+
+    if ss.flag:
+        st.warning(ss.flag, icon="⚠️")
 
     row = ss.row
     if row:
@@ -125,11 +130,8 @@ def _gift_screen() -> None:
                 except Exception as e:  # Paused, NeedsPerson, or the API failing
                     st.error(f"No thank-you drafted: {e}")
                 ss.ledger = [*check.ledger[:-1], new]
-                ss.flag = ""
             ss.row = None
             st.rerun()
-    if ss.flag:
-        st.warning(ss.flag, icon="⚠️")
 
     if ss.ledger:
         st.subheader("3. Export")
